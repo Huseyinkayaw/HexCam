@@ -1,0 +1,7 @@
+.DS_Store
+build/
+build-test/
+dist/
+*.app
+*.dmg
+!release/*.dmg
