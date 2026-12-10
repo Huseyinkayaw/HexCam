@@ -23,7 +23,7 @@ Prefer Terminal? Steps 3–4 can be replaced with:
 xattr -dr com.apple.quarantine /Applications/HexCam.app
 ```
 
-SHA-256 of the DMG: `503ff1a3e7ddf793f36d5fa33587704178873896b8d7d2332aa921a309b426b6`
+SHA-256 of the DMG: `266d5fd691063d1fef16198001c89419ea0ec4534ea38e2e17df097fd9efb82c`
 
 Updates are signed with the same identity, so the permissions you granted stay in place after updating.
 
@@ -73,7 +73,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools.
 
 Terminal kullanıyorsanız 3–4. adımların yerine: `xattr -dr com.apple.quarantine /Applications/HexCam.app`
 
-DMG SHA-256: `503ff1a3e7ddf793f36d5fa33587704178873896b8d7d2332aa921a309b426b6`
+DMG SHA-256: `266d5fd691063d1fef16198001c89419ea0ec4534ea38e2e17df097fd9efb82c`
 
 Güncellemeler aynı imzayla yayınlanır: verdiğiniz izinler güncellemeden sonra da korunur.
 

@@ -38,21 +38,72 @@ final class Camera {
     private var input: AVCaptureDeviceInput?
     var device: AVCaptureDevice? { input?.device }
 
-    init() {
-        if session.canAddOutput(photoOutput) { session.addOutput(photoOutput) }
+    /// Fotoğraf çıktısı yalnızca çekim sırasında bağlı: kamera açıkken sürekli bağlı durması ~110 MB bellek
+    /// ve fazladan işlemci harcıyordu. Son çekimden 20 sn sonra ayrılır (art arda çekimler beklemez).
+    private var photoAttached = false
+    private var detachWork: DispatchWorkItem?
+    private var chosenFormat: AVCaptureDevice.Format?
+
+    private func applyChosenFormat() {
+        guard let d = input?.device, let f = chosenFormat, d.activeFormat != f, (try? d.lockForConfiguration()) != nil else { return }
+        d.activeFormat = f
+        d.unlockForConfiguration()
     }
 
-    func takePhoto(_ done: @escaping (CIImage?) -> Void) {
-        guard session.isRunning else { done(nil); return }
-        var t: PhotoTaker!
-        t = PhotoTaker { [weak self] img in
-            self?.takers.removeAll { $0 === t }
-            done(img)
+    /// Fotoğraf çıktısını bağlar (bağlı değilse) ve 20 sn sonra ayırmayı planlar. Oturum kuyruğunda çağrılır.
+    private func attachPhotoOutput() {
+        detachWork?.cancel()
+        if !photoAttached, session.isRunning, session.canAddOutput(photoOutput) {
+            session.beginConfiguration()
+            session.addOutput(photoOutput)
+            session.commitConfiguration()
+            applyChosenFormat()   // çıktı eklenince oturum formatı geri yazabiliyor
+            photoAttached = true
         }
-        takers.append(t)
-        let settings = AVCapturePhotoSettings()
-        settings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
-        photoOutput.capturePhoto(with: settings, delegate: t)
+        let w = DispatchWorkItem { [weak self] in self?.detachPhotoOutput() }
+        detachWork = w
+        queue.asyncAfter(deadline: .now() + 20, execute: w)
+    }
+
+    /// Kontroller görününce çağrılır: deklanşöre basılmadan çıktı hazır olsun (ilk çekim ~0,5 sn gecikmesin).
+    func preparePhoto() { queue.async { [self] in attachPhotoOutput() } }
+
+    func takePhoto(_ done: @escaping (CIImage?) -> Void) {
+        queue.async { [self] in
+            guard session.isRunning else { DispatchQueue.main.async { done(nil) }; return }
+            attachPhotoOutput()
+            if let d = input?.device, let maxDim = Self.largest(d.activeFormat.supportedMaxPhotoDimensions) {
+                photoOutput.maxPhotoDimensions = maxDim
+            }
+            var t: PhotoTaker!
+            t = PhotoTaker { [weak self] img in
+                self?.queue.async { self?.takers.removeAll { $0 === t } }
+                done(img)
+            }
+            takers.append(t)
+            let settings = AVCapturePhotoSettings()
+            settings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
+            photoOutput.capturePhoto(with: settings, delegate: t)
+        }
+    }
+
+    private static func largest(_ dims: [CMVideoDimensions]) -> CMVideoDimensions? {
+        var best: CMVideoDimensions?
+        var bestArea = 0
+        for d in dims {
+            let area = Int(d.width) * Int(d.height)
+            if area > bestArea { bestArea = area; best = d }
+        }
+        return best
+    }
+
+    private func detachPhotoOutput() {
+        guard photoAttached, takers.isEmpty else { return }
+        session.beginConfiguration()
+        session.removeOutput(photoOutput)
+        session.commitConfiguration()
+        applyChosenFormat()
+        photoAttached = false
     }
 
     static func devices() -> [AVCaptureDevice] {
@@ -103,19 +154,19 @@ final class Camera {
             if let d = input?.device, let f = Self.bestFormat(d, shape: shape), f != d.activeFormat {
                 let cur = CMVideoFormatDescriptionGetDimensions(d.activeFormat.formatDescription)
                 let new = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
-                let sameShape = abs(Double(cur.width) / Double(cur.height) - Double(new.width) / Double(new.height)) < 0.02
-                if !sameShape || Int(new.width) * Int(new.height) > Int(cur.width) * Int(cur.height) {
+                let curRatio: Double = Double(cur.width) / Double(cur.height)
+                let newRatio: Double = Double(new.width) / Double(new.height)
+                let sameShape = abs(curRatio - newRatio) < 0.02
+                let curArea: Int = Int(cur.width) * Int(cur.height)
+                let newArea: Int = Int(new.width) * Int(new.height)
+                if !sameShape || newArea > curArea {
                     if (try? d.lockForConfiguration()) != nil {
                         d.activeFormat = f
                         d.unlockForConfiguration()
                     }
                 }
             }
-            // Fotoğraf, seçilen formatın en büyük fotoğraf boyutunda çekilsin.
-            if let d = input?.device,
-               let maxDim = d.activeFormat.supportedMaxPhotoDimensions.max(by: { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) }) {
-                photoOutput.maxPhotoDimensions = maxDim
-            }
+            chosenFormat = input?.device.activeFormat
 
             var size: CGSize?
             if let d = input?.device {
@@ -234,6 +285,8 @@ final class CamView: NSView {
     let countdown = NSTextField(labelWithString: "")
     let toast = NSTextField(labelWithString: "")
     var onZoomGesture: ((CGFloat) -> Void)?
+    /// Kontroller göründüğünde (fare pencerenin üzerinde): fotoğraf çekimi için hazırlık.
+    var onReveal: (() -> Void)?
     private var hideWork: DispatchWorkItem?
 
     init(session: AVCaptureSession) {
@@ -322,6 +375,11 @@ final class CamView: NSView {
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
                                        owner: self))
         bar.alphaValue = 0
+        // Görünmeyen katmanlar tamamen gizli: canlı görüntünün üstünde saydam da olsa duran bulanık cam,
+        // sistemin her karede bulanıklığı yeniden hesaplamasına yol açar.
+        bar.isHidden = true
+        flash.isHidden = true
+        toast.isHidden = true
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -420,21 +478,28 @@ final class CamView: NSView {
     }
 
     func flashShutter() {
+        flash.isHidden = false
         flash.alphaValue = 0.85
-        NSAnimationContext.runAnimationGroup { c in c.duration = 0.35; flash.animator().alphaValue = 0 }
+        NSAnimationContext.runAnimationGroup({ c in c.duration = 0.35; flash.animator().alphaValue = 0 },
+                                             completionHandler: { [weak self] in self?.flash.isHidden = true })
     }
 
     func showToast(_ text: String) {
         toast.stringValue = "  \(text)  "
+        toast.isHidden = false
         toast.alphaValue = 1
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
-            NSAnimationContext.runAnimationGroup { c in c.duration = 0.3; self?.toast.animator().alphaValue = 0 }
+            NSAnimationContext.runAnimationGroup({ c in c.duration = 0.3; self?.toast.animator().alphaValue = 0 },
+                                                 completionHandler: { [weak self] in
+                                                     if self?.toast.alphaValue == 0 { self?.toast.isHidden = true } })
         }
     }
 
     // Kontroller: fare pencerenin üzerindeyken görünür, 2 sn hareketsiz kalınca kaybolur.
     private func reveal() {
         hideWork?.cancel()
+        bar.isHidden = false
+        if bar.alphaValue < 1 { onReveal?() }
         if bar.alphaValue < 1 { NSAnimationContext.runAnimationGroup { c in c.duration = 0.15; bar.animator().alphaValue = 1 } }
         let w = DispatchWorkItem { [weak self] in self?.conceal() }
         hideWork = w
@@ -444,7 +509,9 @@ final class CamView: NSView {
         if let w = window, bar.frame.contains(convert(w.mouseLocationOutsideOfEventStream, from: nil)) {
             reveal(); return   // fare kontrollerin üzerindeyse saklama
         }
-        NSAnimationContext.runAnimationGroup { c in c.duration = 0.3; bar.animator().alphaValue = 0 }
+        NSAnimationContext.runAnimationGroup({ c in c.duration = 0.3; bar.animator().alphaValue = 0 },
+                                             completionHandler: { [weak self] in
+                                                 if let self, bar.alphaValue == 0 { bar.isHidden = true } })
     }
     override func mouseEntered(with event: NSEvent) { reveal() }
     override func mouseMoved(with event: NSEvent) { reveal() }
@@ -528,6 +595,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.keyHandler = { [weak self] e in self?.handleKey(e) ?? false }
 
         view = CamView(session: camera.session)
+        view.onReveal = { [weak self] in self?.camera.preparePhoto() }
         view.onZoomGesture = { [weak self] m in guard let self else { return }; setZoom(zoom * (1 + m), animated: false) }
         window.contentView = view
 
