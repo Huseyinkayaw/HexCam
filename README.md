@@ -1,6 +1,12 @@
-# HexCam
+<p align="center"><img src="docs/icon.png" width="128" height="128" alt="HexCam icon"></p>
 
-A camera mirror for the macOS menu bar. Click the icon to open a live camera window; click it again (or press Esc / ⌘W) to close it, and the camera turns off.
+<h1 align="center">HexCam</h1>
+
+<p align="center">A <b>camera mirror</b> for the macOS menu bar. Click the icon to open a live camera window; click it again (or press Esc / ⌘W) to close it, and the camera turns off.</p>
+
+<p align="center"><a href="https://github.com/Huseyinkayaw/HexCam/raw/main/release/HexCam.dmg"><b>⬇ Download HexCam.dmg</b></a> &nbsp;·&nbsp; macOS 14+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Free &amp; open source &nbsp;·&nbsp; <a href="#türkçe">Türkçe</a></p>
+
+![HexCam](docs/screenshot.png)
 
 ## How to install & open
 Requires macOS 14+ on an Apple Silicon Mac (M1 or later).
@@ -17,7 +23,7 @@ Prefer Terminal? Steps 3–4 can be replaced with:
 xattr -dr com.apple.quarantine /Applications/HexCam.app
 ```
 
-SHA-256 of the DMG: `92d18308fc5eb0d90ae37c128df75db46b387724aa6c6963051f5cdfee1cf3b8`
+SHA-256 of the DMG: `503ff1a3e7ddf793f36d5fa33587704178873896b8d7d2332aa921a309b426b6`
 
 Updates are signed with the same identity, so the permissions you granted stay in place after updating.
 
@@ -38,33 +44,55 @@ Updates are signed with the same identity, so the permissions you granted stay i
 - Asks for camera access the first time; manage it in System Settings → Privacy & Security → Camera.
 
 ## Build from source
-Requires macOS 14+ and Xcode Command Line Tools.
+Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools.
 
 ```bash
-./build.sh     # builds HexCam.app
-./release.sh   # builds, checks the signature, creates release/HexCam.dmg
+./build.sh               # build and install to /Applications
+./build.sh --no-install  # build only
+./release.sh             # build, verify the signature, create release/HexCam.dmg
 ```
 
+## More Hex apps
+[HexDock](https://github.com/Huseyinkayaw/HexDock) · [HexNote](https://github.com/Huseyinkayaw/HexNote) · [HexClipboard](https://github.com/Huseyinkayaw/HexClipboard) · [HexShot](https://github.com/Huseyinkayaw/HexShot)
+
+---
+
 ## Türkçe
-Menü çubuğunda kamera aynası. Simgeye tıkla: canlı kamera penceresi açılır. Tekrar tıkla (ya da Esc / ⌘W): kapanır ve kamera da kapanır.
+
+<p align="center">macOS menü çubuğunda çalışan bir <b>kamera aynası</b>. Simgeye tıklayın: canlı kamera penceresi açılır. Tekrar tıklayın (ya da Esc / ⌘W): pencere kapanır ve kamera da kapanır.</p>
+
+<p align="center"><a href="https://github.com/Huseyinkayaw/HexCam/raw/main/release/HexCam.dmg"><b>⬇ HexCam.dmg dosyasını indirin</b></a> &nbsp;·&nbsp; macOS 14+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Ücretsiz ve açık kaynak</p>
 
 **Kurulum ve ilk açılış** (macOS 14+, Apple Silicon / M1 ve üstü)
 
 1. **[⬇ HexCam.dmg dosyasını indirin](https://github.com/Huseyinkayaw/HexCam/raw/main/release/HexCam.dmg)**
-2. DMG'yi açın ve **HexCam**'i **Uygulamalar** klasörüne sürükleyin.
-3. HexCam'i açın. Uygulama ücretsiz olduğu ve Apple tarafından onaylanmadığı için macOS *"HexCam" Açılmadı — Apple … doğrulayamadı* uyarısı gösterir. **Bitti**'ye basın.
+2. DMG'yi açın ve **HexCam**'ı **Uygulamalar** klasörüne sürükleyin.
+3. HexCam'ı açın. Uygulama ücretsiz olduğu ve Apple tarafından onaylanmadığı için macOS *"HexCam" Açılmadı — Apple … doğrulayamadı* uyarısı gösterir. **Bitti**'ye basın.
 4. **Sistem Ayarları → Gizlilik ve Güvenlik**'i açın, aşağı inip *"HexCam" engellendi* satırındaki **Yine de Aç**'a tıklayın ve Mac şifrenizi girin. Bu yalnızca bir kez yapılır.
 5. Menü çubuğundaki kamera simgesine tıklayın, istendiğinde **Kamera** iznini verin.
 
 Terminal kullanıyorsanız 3–4. adımların yerine: `xattr -dr com.apple.quarantine /Applications/HexCam.app`
 
-DMG SHA-256: `92d18308fc5eb0d90ae37c128df75db46b387724aa6c6963051f5cdfee1cf3b8`
+DMG SHA-256: `503ff1a3e7ddf793f36d5fa33587704178873896b8d7d2332aa921a309b426b6`
 
 Güncellemeler aynı imzayla yayınlanır: verdiğiniz izinler güncellemeden sonra da korunur.
 
 **Özellikler**
-- Pencereyi istediğin yere taşı, kenarlarından boyutlandır; kameranın oranını korur ve yerini hatırlar
-- Üzerine gelince kontroller çıkar: aynalama (M), yakınlaştırma 1×–4× (düğmeler, ⌘+ / ⌘−, trackpad'de sıkıştırma; ⌘0 sıfırlar), fotoğraf (Boşluk) ve 3 saniye zamanlayıcı (T), Center Stage otomatik çerçeveleme (C, destekleyen kameralarda), macOS video efektleri (E)
-- Fotoğraflar ekranda gördüğün gibi `~/Pictures/HexCam` klasörüne kaydedilir
-- Simgeye sağ tık: kamera seçimi, her zaman üstte, girişte başlatma
-- İnternete bağlanmaz, üçüncü taraf kod kullanmaz; kamera yalnızca pencere açıkken çalışır
+- Canlı kamera penceresi: istediğiniz yere taşıyın, kenarlarından boyutlandırın; kameranın oranını korur ve yerini hatırlar
+- Pencerenin üzerine gelince kontroller çıkar:
+  - Aynalama (M)
+  - Yakınlaştırma 1×–4× (düğmeler, ⌘+ / ⌘− ya da trackpad'de sıkıştırma; ⌘0 sıfırlar)
+  - Fotoğraf (Boşluk), isterseniz 3 saniye zamanlayıcıyla (T); fotoğraflar ekranda gördüğünüz gibi `~/Pictures/HexCam` klasörüne kaydedilir
+  - Center Stage otomatik çerçeveleme (C, destekleyen kameralarda)
+  - macOS video efektleri: Portre, Stüdyo Işığı, arka planlar (E)
+- Simgeye sağ tık (ya da ⌥ tık): kamera seçimi (dahili, harici ya da Süreklilik Kamerası), her zaman üstte, girişte başlatma
+- Kamera yalnızca pencere açıkken çalışır
+
+**Gizlilik ve güvenlik**
+- İnternete bağlanmaz. Hiçbir şey yüklenmez; fotoğraf yalnızca deklanşöre bastığınızda ve yalnızca `~/Pictures/HexCam` klasörüne kaydedilir.
+- Üçüncü taraf kod kullanmaz; yalnızca Apple'ın kendi çerçevelerini kullanır.
+- Kamera iznini ilk açılışta sorar; Sistem Ayarları → Gizlilik ve Güvenlik → Kamera'dan yönetebilirsiniz.
+
+**Kaynaktan derleme:** macOS 14+, Apple Silicon ve Xcode Command Line Tools gerekir. `./build.sh` derler ve `/Applications`'a kurar; `./build.sh --no-install` yalnızca derler; `./release.sh` imzayı doğrular ve `release/HexCam.dmg` kurulum dosyasını üretir.
+
+**Diğer Hex uygulamaları:** [HexDock](https://github.com/Huseyinkayaw/HexDock) · [HexNote](https://github.com/Huseyinkayaw/HexNote) · [HexClipboard](https://github.com/Huseyinkayaw/HexClipboard) · [HexShot](https://github.com/Huseyinkayaw/HexShot)

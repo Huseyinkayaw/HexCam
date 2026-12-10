@@ -37,3 +37,13 @@ else
 fi
 codesign --force "${SIGN[@]}" "$APP" >/dev/null 2>&1 || true
 echo "Hazır: $(pwd)/$APP"
+
+# Uygulamalar klasörüne kur ve başlat (--no-install verilirse yalnızca derler).
+if [[ "${1:-}" != "--no-install" ]]; then
+  pkill -x HexCam 2>/dev/null || true
+  sleep 0.5
+  rm -rf "/Applications/HexCam.app"
+  cp -R "$APP" "/Applications/HexCam.app"
+  open "/Applications/HexCam.app"
+  echo "Kuruldu: /Applications/HexCam.app"
+fi

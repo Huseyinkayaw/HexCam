@@ -8,7 +8,7 @@ NAME=HexCam
 APP="HexCam.app"
 HEXDEV_LEAF="c97f808594e8c4aa3b70a6aa2496d193e0a9a743"
 
-./build.sh
+./build.sh --no-install
 
 # İmza doğrulaması: geçici (ad-hoc) imzalı bir sürüm asla dağıtılmasın.
 codesign --verify --strict --deep "$APP"
