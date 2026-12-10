@@ -177,9 +177,17 @@ final class Camera {
         }
     }
 
-    func stop() {
+    func stop(_ done: @escaping () -> Void = {}) {
         queue.async { [self] in
+            detachWork?.cancel()
             if session.isRunning { session.stopRunning() }
+            session.beginConfiguration()
+            for i in session.inputs { session.removeInput(i) }
+            for o in session.outputs { session.removeOutput(o) }
+            session.commitConfiguration()
+            input = nil
+            photoAttached = false
+            DispatchQueue.main.async(execute: done)
         }
     }
 }
@@ -289,8 +297,9 @@ final class CamView: NSView {
     var onReveal: (() -> Void)?
     private var hideWork: DispatchWorkItem?
 
-    init(session: AVCaptureSession) {
-        preview = AVCaptureVideoPreviewLayer(session: session)
+    init() {
+        // Oturum pencere açılınca bağlanır, kapanınca ayrılır (kamera altyapısı bellekte kalmasın).
+        preview = AVCaptureVideoPreviewLayer()
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
@@ -537,13 +546,27 @@ final class CamWindow: NSWindow {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var statusItem: NSStatusItem!
-    let camera = Camera()
+    /// Kamera altyapısı (oturum, aygıt, tamponlar) yalnızca pencere açıkken var; kapanınca tamamen bırakılır.
+    /// Önceden uygulama boyunca yaşıyordu: kamera bir kez açıldıktan sonra ~180 MB bellekte kalıyordu.
+    private var cam: Camera?
+    var camera: Camera {
+        if let c = cam { return c }
+        let c = Camera()
+        cam = c
+        view.preview.session = c.session
+        return c
+    }
     var window: CamWindow!
     var view: CamView!
     var zoom: CGFloat = 1
     var timerOn: Bool { get { defaults.bool(forKey: "timer") } set { defaults.set(newValue, forKey: "timer") } }
     var counting = false
-    let ciContext = CIContext()
+    /// Fotoğraf kaydı için; ilk çekimde kurulur, pencere kapanınca bırakılır.
+    private var ciContextStore: CIContext?
+    var ciContext: CIContext {
+        if let c = ciContextStore { return c }
+        let c = CIContext(); ciContextStore = c; return c
+    }
 
     var mirrorButton: RoundButton!
     var timerButton: RoundButton!
@@ -594,7 +617,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.backgroundColor = .black
         window.keyHandler = { [weak self] e in self?.handleKey(e) ?? false }
 
-        view = CamView(session: camera.session)
+        view = CamView()
         view.onReveal = { [weak self] in self?.camera.preparePhoto() }
         view.onZoomGesture = { [weak self] m in guard let self else { return }; setZoom(zoom * (1 + m), animated: false) }
         window.contentView = view
@@ -687,8 +710,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
-        camera.stop()
         statusItem.button?.highlight(false)
+        view.preview.session = nil
+        ciContextStore = nil
+        if let c = cam {
+            cam = nil
+            // Oturum kendi kuyruğunda durdurulur; ardından nesne bırakılır ve boşalan bellek sisteme geri verilir.
+            c.stop {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { _ = malloc_zone_pressure_relief(nil, 0) }
+            }
+        }
     }
 
     // MARK: Kontroller
@@ -715,7 +746,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return true
     }
 
-    var centerStageSupported: Bool { camera.device?.activeFormat.isCenterStageSupported ?? false }
+    var centerStageSupported: Bool { cam?.device?.activeFormat.isCenterStageSupported ?? false }
 
     func updateStageButton() {
         stageButton.isHidden = !centerStageSupported

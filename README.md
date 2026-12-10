@@ -23,7 +23,7 @@ Prefer Terminal? Steps 3–4 can be replaced with:
 xattr -dr com.apple.quarantine /Applications/HexCam.app
 ```
 
-SHA-256 of the DMG: `266d5fd691063d1fef16198001c89419ea0ec4534ea38e2e17df097fd9efb82c`
+SHA-256 of the DMG: `a4b0b7034f35a7e26c9614e08c7b62303accc65a2b4d65be8a0051c4a798b551`
 
 Updates are signed with the same identity, so the permissions you granted stay in place after updating.
 
@@ -37,6 +37,14 @@ Updates are signed with the same identity, so the permissions you granted stay i
   - macOS video effects: Portrait, Studio Light, backgrounds (E)
 - Right-click (or ⌥-click) the icon: choose the camera (built-in, external or Continuity Camera), always on top, launch at login
 - The camera runs only while the window is open
+
+## Lightweight
+- Memory: about 23 MB while the window is closed.
+- With the camera open: about 120 MB and about 5% CPU. The live image is drawn by macOS directly, without copying frames.
+- The full-resolution photo output (about 150 MB more) is attached only when the controls appear or you take a photo, and is detached 20 s later.
+- Closing the window stops the camera and releases the camera pipeline.
+
+Measured on an Apple Silicon Mac with macOS’s own per-process counters (the “Memory” column in Activity Monitor).
 
 ## Privacy & security
 - Makes no network connections. Nothing is uploaded; photos are saved only when you press the shutter, and only to `~/Pictures/HexCam`.
@@ -73,7 +81,7 @@ Requirements: macOS 14+, Apple Silicon, Xcode Command Line Tools.
 
 Terminal kullanıyorsanız 3–4. adımların yerine: `xattr -dr com.apple.quarantine /Applications/HexCam.app`
 
-DMG SHA-256: `266d5fd691063d1fef16198001c89419ea0ec4534ea38e2e17df097fd9efb82c`
+DMG SHA-256: `a4b0b7034f35a7e26c9614e08c7b62303accc65a2b4d65be8a0051c4a798b551`
 
 Güncellemeler aynı imzayla yayınlanır: verdiğiniz izinler güncellemeden sonra da korunur.
 
@@ -87,6 +95,14 @@ Güncellemeler aynı imzayla yayınlanır: verdiğiniz izinler güncellemeden so
   - macOS video efektleri: Portre, Stüdyo Işığı, arka planlar (E)
 - Simgeye sağ tık (ya da ⌥ tık): kamera seçimi (dahili, harici ya da Süreklilik Kamerası), her zaman üstte, girişte başlatma
 - Kamera yalnızca pencere açıkken çalışır
+
+**Hafiflik**
+- Bellek: pencere kapalıyken yaklaşık 23 MB.
+- Kamera açıkken: yaklaşık 120 MB ve yaklaşık %5 işlemci. Canlı görüntüyü kareleri kopyalamadan doğrudan macOS çizer.
+- Tam çözünürlüklü fotoğraf çıktısı (yaklaşık 150 MB daha) yalnızca kontroller görününce ya da fotoğraf çekerken bağlanır, 20 saniye sonra ayrılır.
+- Pencere kapanınca kamera durur ve kamera altyapısı bellekten bırakılır.
+
+Apple Silicon bir Mac'te macOS'un işlem başına sayaçlarıyla ölçülmüştür (Etkinlik Monitörü'ndeki “Bellek” sütunu).
 
 **Gizlilik ve güvenlik**
 - İnternete bağlanmaz. Hiçbir şey yüklenmez; fotoğraf yalnızca deklanşöre bastığınızda ve yalnızca `~/Pictures/HexCam` klasörüne kaydedilir.
